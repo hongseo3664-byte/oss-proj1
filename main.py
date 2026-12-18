@@ -1,14 +1,16 @@
 """종스크롤 슈팅 게임. 실행: python main.py"""
 import sys
+import random  # 회복 아이템 생성 확률 계산
 
 import pygame
 
 from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
+    HEAL_DROP_CHANCE, MAX_LIVES,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
 )
-from entities import Background, Player, Enemy
+from entities import Background, Player, Enemy, HealItem
 
 SPAWN_ENEMY = pygame.USEREVENT + 1  # "적을 하나 만들 때가 됐다"는 타이머 이벤트
 
@@ -56,6 +58,7 @@ class Game:
         self.all_sprites = pygame.sprite.Group()  # 화면에 그릴 모든 스프라이트
         self.bullets = pygame.sprite.Group()
         self.enemies = pygame.sprite.Group()
+        self.heal_items = pygame.sprite.Group()  # 회복 아이템 관리 그룹
         self.player = Player()
         self.all_sprites.add(self.player)
         self.score = 0
@@ -107,18 +110,43 @@ class Game:
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
+        self.heal_items.update()  # 회복 아이템 이동 및 화면 밖 제거
 
         # TODO(F3): 총알과 적이 부딪히면 둘 다 없애고, 맞힌 적 하나당 SCORE_PER_ENEMY 점을 더할 것.
         #           힌트: pygame.sprite.groupcollide
+        
         hits = pygame.sprite.groupcollide(self.bullets, self.enemies, True, True)
+
         if hits:
             self.score += len(hits) * SCORE_PER_ENEMY
+
+            # 처치한 적마다 20% 확률로 회복 아이템 생성
+            for defeated_enemies in hits.values():
+                for enemy in defeated_enemies:
+                    if random.random() < HEAL_DROP_CHANCE:
+                        heal_item = HealItem(
+                            enemy.rect.centerx,
+                            enemy.rect.centery
+                        )
+
+                        # 회복 아이템을 관리 그룹과 화면 출력 그룹에 추가
+                        self.heal_items.add(heal_item)
+                        self.all_sprites.add(heal_item)
+
 
         # TODO(F4): 적이 플레이어에 닿으면 그 적을 없애고 생명(self.lives)을 1 줄일 것.
         #           힌트: pygame.sprite.spritecollide
         player_hits = pygame.sprite.spritecollide(self.player, self.enemies, True)
         if player_hits:
             self.lives -= len(player_hits)
+        # 플레이어가 회복 아이템을 획득했는지 확인
+        collected_items = pygame.sprite.spritecollide(
+            self.player, self.heal_items, True
+        )
+
+        if collected_items:
+            # 회복 아이템 하나당 생명 1 증가, 최대 생명은 5개로 제한
+            self.lives = min(self.lives + len(collected_items), MAX_LIVES)
 
         # 화면 아래로 지나간 적은 없앨 것.
         for enemy in list(self.enemies):

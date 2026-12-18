@@ -9,6 +9,7 @@ from settings import (
     PLAYER_FRAME, BULLET_FRAME, ENEMY_FRAMES,
     BACKGROUND_IMAGE, CLOUDS_IMAGE, BACKGROUND_SCALE, BACKGROUND_SPEED, CLOUDS_SPEED,
     PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX,
+    HEAL_ITEM_SPEED, MAX_LIVES
 )
 
 _image_cache = {}
@@ -109,3 +110,27 @@ class Enemy(pygame.sprite.Sprite):
 
     def update(self):
         self.rect.y += self.speed
+
+class HealItem(pygame.sprite.Sprite):
+    """플레이어의 생명을 회복시키는 아이템."""
+
+    def __init__(self, x, y):
+        super().__init__()
+
+        # 회복 아이템을 직접 그릴 투명 이미지 생성
+        self.image = pygame.Surface((28, 28), pygame.SRCALPHA)
+
+        # 초록색 원과 흰색 십자가로 회복 아이템 표시
+        pygame.draw.circle(self.image, (30, 200, 80), (14, 14), 13)
+        pygame.draw.rect(self.image, (255, 255, 255), (11, 5, 6, 18))
+        pygame.draw.rect(self.image, (255, 255, 255), (5, 11, 18, 6))
+
+        self.rect = self.image.get_rect(center=(x, y))
+
+    def update(self):
+        # 회복 아이템을 화면 아래쪽으로 이동
+        self.rect.y += HEAL_ITEM_SPEED
+
+        # 화면 아래로 완전히 벗어나면 아이템 제거
+        if self.rect.top > HEIGHT:
+            self.kill()

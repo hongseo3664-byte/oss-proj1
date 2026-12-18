@@ -61,6 +61,7 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.paused = False  # 게임 일시정지 상태 저장
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -69,7 +70,7 @@ class Game:
                 self.running = False
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
-            elif event.type == SPAWN_ENEMY and not self.game_over:
+            elif event.type == SPAWN_ENEMY and not self.game_over and not self.paused:
                 enemy = Enemy()
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
@@ -78,6 +79,14 @@ class Game:
                     self.running = False
                 # TODO(F2): 스페이스 키를 누르면 self.player.shoot() 으로 총알을 만들어
                 #           self.bullets 와 self.all_sprites 두 그룹에 넣을 것. (게임 오버 중에는 쏘지 않게)
+                elif event.key == pygame.K_p and not self.game_over:
+                    self.paused = not self.paused  # P 키를 누르면 일시정지 상태 전환
+
+                     # 일시정지 중에는 적 생성 타이머를 멈추고, 재개하면 다시 시작
+                    if self.paused:
+                        pygame.time.set_timer(SPAWN_ENEMY, 0)
+                    else:
+                        pygame.time.set_timer(SPAWN_ENEMY, ENEMY_SPAWN_MS)
                 elif event.key == pygame.K_SPACE and not self.game_over:
                     bullet = self.player.shoot()
                     self.bullets.add(bullet)
@@ -99,7 +108,9 @@ class Game:
     def update(self):
         if self.game_over:
             return  # 게임 오버면 화면(배경 포함)을 멈춤.
-
+        if self.paused:
+            return  # 일시정지 중에는 모든 게임 요소 갱신 중단
+        
         self.background.update()
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
@@ -143,7 +154,7 @@ class Game:
         """글자를 화면에 그린다. 예: self.draw_text("Hi", self.font, WHITE, center=(240, 320))"""
         surface = font.render(text, True, color)
         self.screen.blit(surface, surface.get_rect(**position))
-
+        
     def draw(self):
         self.background.draw(self.screen)
         if self.on_title:
@@ -158,6 +169,11 @@ class Game:
         # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
         score_text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
         self.screen.blit(score_text, (10, 10))
+        # 일시정지 상태일 때 화면을 어둡게 하고 안내 문구 표시
+        if self.paused:
+            self.screen.blit(self.dark_shade, (0, 0))
+            self.draw_text("PAUSED", self.big_font, YELLOW, center=(WIDTH // 2, HEIGHT // 2 - 30))
+            self.draw_text("Press P to resume", self.font, WHITE, center=(WIDTH // 2, HEIGHT // 2 + 35))
         if self.game_over:
             self.draw_game_over()
         pygame.display.flip()

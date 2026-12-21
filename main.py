@@ -65,6 +65,7 @@ class Game:
         self.lives = START_LIVES
         self.game_over = False
         self.paused = False  # 게임 일시정지 상태 저장
+        self.elapsed_ms = 0
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -118,6 +119,7 @@ class Game:
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
 
+        self.elapsed_ms += self.clock.get_time()
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
@@ -197,6 +199,8 @@ class Game:
         # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
         score_text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
         self.screen.blit(score_text, (10, 10))
+        self.draw_text(f"TIME: {self.elapsed_ms // 1000}s",
+               self.font, WHITE, midtop=(WIDTH // 2, 10))
         # 일시정지 상태일 때 화면을 어둡게 하고 안내 문구 표시
         if self.paused:
             self.screen.blit(self.dark_shade, (0, 0))

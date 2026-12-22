@@ -11,6 +11,7 @@ TITLE = "Vertical Shooter"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSET_DIR = os.path.join(BASE_DIR, "assets")
 HIGHSCORE_FILE = os.path.join(BASE_DIR, "highscore.txt")
+BEST_TIME_FILE = os.path.join(BASE_DIR, "best_time.txt")
 
 # 스프라이트 시트에서 잘라 쓸 칸: (파일, (x, y, 가로, 세로), 확대 배율)
 PLAYER_FRAME = ("ship.png", (32, 0, 16, 24), 3)        # 48 x 72

@@ -4,6 +4,7 @@ __pycache__/
 
 # Game Data
 highscore.txt
+best_time.txt
 
 # Virtual Environments
 .venv/

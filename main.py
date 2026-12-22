@@ -5,7 +5,7 @@ import random  # 회복 아이템 생성 확률 계산
 import pygame
 
 from settings import (
-    WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
+    WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE, BEST_TIME_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
     HEAL_DROP_CHANCE, MAX_LIVES,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
@@ -32,6 +32,20 @@ def save_high_score(score):
     with open(HIGHSCORE_FILE, "w", encoding="utf-8") as f:
         f.write(str(score))
 
+def load_best_time():
+    try:
+        with open(BEST_TIME_FILE, "r", encoding="utf-8") as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return 0
+
+
+def save_best_time(time_ms):
+    try:
+        with open(BEST_TIME_FILE, "w", encoding="utf-8") as f:
+            f.write(str(time_ms))
+    except OSError:
+        pass
 
 class Game:
     def __init__(self):
@@ -49,6 +63,7 @@ class Game:
         self.dark_shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)  # 시작·게임 오버 화면용
         self.dark_shade.fill(GAME_OVER_SHADE)
         self.high_score = load_high_score()
+        self.best_time_ms = load_best_time()
         self.running = True
         self.on_title = True  # True 면 시작 화면, SPACE 를 누르면 False 가 되며 게임 시작
         self.reset()
@@ -65,6 +80,7 @@ class Game:
         self.lives = START_LIVES
         self.game_over = False
         self.paused = False  # 게임 일시정지 상태 저장
+        self.elapsed_ms = 0
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -118,6 +134,7 @@ class Game:
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
 
+        self.elapsed_ms += self.clock.get_time()
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
@@ -177,6 +194,10 @@ class Game:
             self.high_score = self.score
             save_high_score(self.high_score)
 
+        if self.elapsed_ms > self.best_time_ms:
+            self.best_time_ms = self.elapsed_ms
+            save_best_time(self.best_time_ms)
+
     # ---------------- 그리기 ----------------
     def draw_text(self, text, font, color, **position):
         """글자를 화면에 그린다. 예: self.draw_text("Hi", self.font, WHITE, center=(240, 320))"""
@@ -197,6 +218,8 @@ class Game:
         # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
         score_text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
         self.screen.blit(score_text, (10, 10))
+        self.draw_text(f"TIME: {self.elapsed_ms // 1000}s",
+               self.font, WHITE, midtop=(WIDTH // 2, 10))
         # 일시정지 상태일 때 화면을 어둡게 하고 안내 문구 표시
         if self.paused:
             self.screen.blit(self.dark_shade, (0, 0))
@@ -220,13 +243,19 @@ class Game:
             self.draw_text("Press SPACE to start", self.font, YELLOW, center=(cx, 540))
 
     def draw_game_over(self):
-        """게임 오버 화면. self.game_over 가 True 일 때 draw() 가 부른다."""
-        # TODO(F4): 화면 가운데에 "GAME OVER" 와 이번 판 점수를 표시할 것.
-        self.draw_text("GAME OVER", self.font, WHITE, center=(WIDTH // 2, HEIGHT // 2 - 30))
-        self.draw_text(f"SCORE: {self.score}", self.font, WHITE, center=(WIDTH // 2, HEIGHT // 2 + 20))
-        # TODO(F5): 최고 점수("HIGH SCORE: 300")와 재시작 안내("Press R to restart")도 표시할 것.
-        self.draw_text(f"HIGH SCORE: {self.high_score}", self.font, WHITE, center=(WIDTH // 2, HEIGHT // 2 + 40))
-        self.draw_text("Press R to restart", self.font, WHITE, center=(WIDTH // 2, HEIGHT // 2 + 90))
+        cx = WIDTH // 2
+        cy = HEIGHT // 2
+
+        self.draw_text("GAME OVER", self.font, WHITE,
+                    center=(cx, cy - 30))
+        self.draw_text(f"SCORE: {self.score}", self.font, WHITE,
+                    center=(cx, cy + 20))
+        self.draw_text(f"HIGH SCORE: {self.high_score}", self.font, WHITE,
+                    center=(cx, cy + 50))
+        self.draw_text(f"BEST TIME: {self.best_time_ms // 1000}s",
+                    self.font, WHITE, center=(cx, cy + 80))
+        self.draw_text("Press R to restart", self.font, WHITE,
+                    center=(cx, cy + 130))
 
     # ---------------- 게임 루프 ----------------
     def step(self):

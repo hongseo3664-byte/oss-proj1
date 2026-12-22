@@ -65,4 +65,4 @@ python main.py
   - `BEST_TIME_FILE` 기반 최고 생존 시간 저장 및 게임 오버 화면(`BEST TIME`) 표시
 
 - **PR #9 (이슈 없음 · 누락 보완, 작성자: `hongseo3664-byte`)** — `fix: deduct life when enemy passes bottom`
-  - 초기 구현에서 누락되었던 화면 하단(`HEIGHT`) 통과 적 제거 시 `self.lives -= 1` 차감 로직 추가 (연속 누락 시 생명 0 이하로 게임 오버 연결)
+  - 초기 구현에서 누락되었던 화면 하단(`HEIGHT`) 통과 적 제거 시 `self.lives -= 1` 차감 로직 추가(연속 누락 시 생명 0 이하로 게임 오버 연결)
